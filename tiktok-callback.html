@@ -7,6 +7,7 @@
 <div id="kod" hidden></div><button id="kopya" hidden>Kodu kopyala</button>
 <p class="mute">Bu sayfa kodu hiçbir yere göndermez; kod sadece bu tarayıcıda görünür ve birkaç dakika içinde geçersiz olur. This page does not send the code anywhere.</p>
 <script>
+if(sessionStorage.getItem('bd_yayin')&&location.search){sessionStorage.removeItem('bd_yayin');location.replace('yayin.html'+location.search);}
 const q=new URLSearchParams(location.search), m=document.getElementById('msg'), k=document.getElementById('kod'), b=document.getElementById('kopya');
 if(q.get('code')){const v=q.get('code')+' '+(q.get('state')||'');k.textContent=v;k.hidden=false;b.hidden=false;
  m.textContent='Onay alındı. Aşağıdaki kodu kopyalayıp PowerShell penceresine yapıştırın.';

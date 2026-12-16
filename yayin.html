@@ -1,0 +1,88 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>BD Yayin · Post to TikTok</title><link rel="stylesheet" href="style.css">
+<style>
+main{max-width:760px}.box{border:1px solid var(--line);padding:16px;margin:14px 0;background:#161413}
+label{display:block;margin:8px 0}select,textarea{font:inherit;width:100%;background:#1d1b1a;color:inherit;border:1px solid var(--line);padding:8px}
+textarea{min-height:150px}button{font:inherit;padding:10px 18px;background:var(--red);color:#fff;border:0;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
+.sec{background:#2a2725}.row{display:flex;gap:14px;align-items:center}.av{width:56px;height:56px;border-radius:50%;object-fit:cover}
+.hint{color:#b9aea6;font-size:14px}.err{color:#ff8a80}.ok{color:#9be29b}video{width:100%;max-width:300px;display:block;background:#000}
+.ep{border:1px solid var(--line);padding:10px;margin:6px 0;cursor:pointer}.ep.on{border-color:var(--red);background:#241a19}
+input[type=checkbox]{transform:scale(1.2);margin-right:8px}.dis{opacity:.5}
+</style></head><body><main>
+<h1>BD Yayin · Post to TikTok</h1><div class="bar"></div>
+<p class="hint">Internal publishing tool of the Bilinmeyen Dosyalar team. It posts only our own finished episodes to our own TikTok account. <a href="gizlilik.html">Privacy</a> · <a href="sartlar.html">Terms</a></p>
+
+<div class="box" id="s1"><h2>1 · Connect TikTok account</h2>
+<button id="baglan">Continue with TikTok</button> <span id="m1" class="hint"></span></div>
+
+<div class="box" id="s2" hidden><h2>2 · Posting as</h2>
+<div class="row"><img id="av" class="av" alt=""><div><b id="ad"></b><div class="hint" id="kul"></div></div></div></div>
+
+<div class="box" id="s3" hidden><h2>3 · Choose an episode</h2><div id="liste"></div>
+<video id="pv" controls playsinline preload="metadata" hidden></video><div id="sure" class="hint"></div></div>
+
+<div class="box" id="s4" hidden><h2>4 · Post settings</h2>
+<label>Caption (editable)<textarea id="baslik" maxlength="2200"></textarea></label>
+<label>Who can view this video<select id="giz"><option value="" selected disabled>Select privacy level</option></select></label>
+<div class="hint" id="gizn"></div>
+<b>Allow users to</b>
+<label id="lc"><input type="checkbox" id="yorum">Comment</label>
+<label id="ld"><input type="checkbox" id="duet">Duet</label>
+<label id="ls"><input type="checkbox" id="stitch">Stitch</label>
+<label><input type="checkbox" id="yz">AI-generated content label</label>
+<div class="box sec"><label><input type="checkbox" id="ticari">Disclose video content (commercial content)</label>
+<div id="tic" hidden><div class="hint">Turn on to disclose that this video promotes goods or services in exchange for something of value.</div>
+<label><input type="checkbox" id="kendi">Your brand</label><div class="hint">You are promoting yourself or your own business. This video will be labeled as "Promotional content".</div>
+<label><input type="checkbox" id="marka">Branded content</label><div class="hint">You are promoting another brand or a third party. This video will be labeled as "Paid partnership".</div>
+<div id="ticn" class="hint"></div></div></div>
+<p class="hint" id="beyan">By posting, you agree to TikTok's <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank">Music Usage Confirmation</a>.</p>
+<button id="paylas" disabled>Post to TikTok</button> <button id="taslak" class="sec" style="background:#3a3533">Send to TikTok inbox as draft</button>
+<div id="m4" class="hint"></div></div>
+
+<script>
+const API=(new URLSearchParams(location.search).get('api')||sessionStorage.getItem('bd_api')||'').replace(/\/$/,'');
+if(API)sessionStorage.setItem('bd_api',API);
+const $=id=>document.getElementById(id);let O=sessionStorage.getItem('bd_oturum')||'',H=null,SEC=null;
+const j=async(p,o={})=>{const r=await fetch(API+p,{...o,headers:{'content-type':'application/json','x-oturum':O,...(o.headers||{})}});const d=await r.json();if(!r.ok)throw new Error(d.hata||r.status);return d;};
+const PL={PUBLIC_TO_EVERYONE:'Everyone',MUTUAL_FOLLOW_FRIENDS:'Friends',FOLLOWER_OF_CREATOR:'Followers',SELF_ONLY:'Only me'};
+$('baglan').onclick=async()=>{if(!API){$('m1').textContent='Publishing server address missing.';return;}
+ try{sessionStorage.setItem('bd_yayin','1');location.href=(await j('/api/giris_adresi')).url;}catch(e){$('m1').textContent='Error: '+e.message;}};
+async function basla(){
+ const q=new URLSearchParams(location.search);
+ if(q.get('code')){history.replaceState(null,'',location.pathname);$('m1').textContent='Connecting…';
+  try{O=(await j('/api/giris',{method:'POST',body:JSON.stringify({code:q.get('code'),state:q.get('state')})})).oturum;sessionStorage.setItem('bd_oturum',O);}
+  catch(e){$('m1').innerHTML='<span class=err>Could not connect: '+e.message+'</span>';return;}}
+ if(!O)return;
+ try{H=await j('/api/hesap');}catch(e){sessionStorage.removeItem('bd_oturum');O='';$('m1').textContent='Please connect again.';return;}
+ $('m1').innerHTML='<span class=ok>Connected</span>';$('baglan').disabled=true;
+ $('s2').hidden=false;$('av').src=H.foto;$('ad').textContent=H.ad;$('kul').textContent=H.kullanici?'@'+H.kullanici:'';
+ for(const v of H.gizlilik){const o=document.createElement('option');o.value=v;o.textContent=PL[v]||v;$('giz').appendChild(o);}
+ [['yorum','lc',H.yorum_kapali],['duet','ld',H.duet_kapali],['stitch','ls',H.stitch_kapali]].forEach(([i,l,k])=>{if(k){$(i).disabled=true;$(l).classList.add('dis');$(l).title='Disabled in your TikTok settings';}});
+ const L=await j('/api/videolar');$('s3').hidden=false;
+ if(!L.length)$('liste').innerHTML='<div class=hint>No finished episode is waiting.</div>';
+ L.forEach(v=>{const d=document.createElement('div');d.className='ep';d.innerHTML='<b></b><div class=hint></div>';d.querySelector('b').textContent=v.baslik;
+  d.querySelector('.hint').textContent=(v.sure?Math.round(v.sure)+' s · ':'')+Math.round(v.boyut/1e6)+' MB';d.onclick=()=>sec(v,d);$('liste').appendChild(d);});}
+function sec(v,d){SEC=v;document.querySelectorAll('.ep').forEach(x=>x.classList.toggle('on',x===d));
+ $('pv').hidden=false;$('pv').src=API+'/api/onizleme?ad='+encodeURIComponent(v.ad)+'&o='+encodeURIComponent(O);
+ const asim=H.max_sure&&v.sure>H.max_sure;$('sure').innerHTML=asim?'<span class=err>This video is longer than your account allows ('+H.max_sure+' s).</span>':'';
+ $('s4').hidden=false;$('baslik').value=v.aciklama;kontrol();}
+function kontrol(){const t=$('ticari').checked,k=$('kendi').checked,m=$('marka').checked,g=$('giz').value;
+ $('tic').hidden=!t;const self=[...$('giz').options].find(o=>o.value==='SELF_ONLY');
+ if(self){self.disabled=t&&m;if(t&&m&&g==='SELF_ONLY')$('giz').value='';}
+ $('gizn').textContent=(t&&m)?'Branded content visibility cannot be set to private.':'';
+ $('beyan').innerHTML='By posting, you agree to TikTok\'s '+(t&&m?'<a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank">Branded Content Policy</a> and ':'')+'<a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank">Music Usage Confirmation</a>.';
+ $('ticn').textContent=t&&!k&&!m?'You need to indicate if your content promotes yourself, a third party, or both.':'';
+ const asim=H&&SEC&&H.max_sure&&SEC.sure>H.max_sure;$('paylas').disabled=!SEC||!$('giz').value||(t&&!k&&!m)||asim;}
+['giz','ticari','kendi','marka'].forEach(i=>$(i).onchange=kontrol);
+async function gonder(mod){$('paylas').disabled=$('taslak').disabled=true;$('m4').textContent='Uploading…';
+ try{const r=await j('/api/paylas',{method:'POST',body:JSON.stringify({ad:SEC.ad,mod,baslik:$('baslik').value,gizlilik:$('giz').value,
+   yorum_kapat:!$('yorum').checked,duet_kapat:!$('duet').checked,stitch_kapat:!$('stitch').checked,yz:$('yz').checked,kendi_marka:$('ticari').checked&&$('kendi').checked,marka_is:$('ticari').checked&&$('marka').checked})});
+  const tick=async()=>{const s=await j('/api/durum?id='+encodeURIComponent(r.id));
+   const M={PROCESSING_UPLOAD:'Uploading to TikTok…',PROCESSING_DOWNLOAD:'TikTok is receiving the video…',SEND_TO_USER_INBOX:'Sent to your TikTok inbox. Open TikTok to edit and post it.',PUBLISH_COMPLETE:'Posted. It may take a few minutes to appear on your profile.',FAILED:'Failed: '+(s.neden||'')};
+   $('m4').innerHTML=(s.durum==='FAILED'?'<span class=err>':'<span class=ok>')+(M[s.durum]||s.durum)+'</span>';
+   if(!['PUBLISH_COMPLETE','SEND_TO_USER_INBOX','FAILED'].includes(s.durum))setTimeout(tick,4000);else{$('taslak').disabled=false;kontrol();}};tick();}
+ catch(e){$('m4').innerHTML='<span class=err>'+e.message+'</span>';$('taslak').disabled=false;kontrol();}}
+$('paylas').onclick=()=>gonder('dogrudan');$('taslak').onclick=()=>SEC&&gonder('taslak');
+basla();
+</script>
+</main></body></html>
